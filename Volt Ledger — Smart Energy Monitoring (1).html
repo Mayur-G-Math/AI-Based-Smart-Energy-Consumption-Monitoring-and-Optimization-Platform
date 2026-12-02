@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volt Ledger — Smart Energy Monitoring &amp; Optimization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#F5F7F6; --bg-alt:#EDF1EF; --surface:#FFFFFF; --line:#D8E0DD;
+  --ink:#12242A; --ink-soft:#4C6167; --teal:#0F6E63; --teal-deep:#0A4B44;
+  --amber:#C97A1F; --amber-soft:#F3E3CB; --danger:#B4402B; --danger-soft:#F5DAD3;
+  --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif; --serif:'Newsreader',serif;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  box-sizing:border-box;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1B1D; --bg-alt:#13272A; --surface:#152A2C; --line:#25403F;
+    --ink:#E9F1EE; --ink-soft:#9FB6B2; --teal:#4FD3B8; --teal-deep:#8FE6D2;
+    --amber:#E8B466; --amber-soft:#2A2313; --danger:#F0897A; --danger-soft:#3A2320;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1B1D; --bg-alt:#13272A; --surface:#152A2C; --line:#25403F;
+  --ink:#E9F1EE; --ink-soft:#9FB6B2; --teal:#4FD3B8; --teal-deep:#8FE6D2;
+  --amber:#E8B466; --amber-soft:#2A2313; --danger:#F0897A; --danger-soft:#3A2320;
+}
+html{scroll-behavior:smooth; scroll-padding-top:calc(72px + env(safe-area-inset-top,0px));}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased;}
+img,svg{max-width:100%;}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px;}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0 0 .4em;color:var(--ink);}
+p{max-width:64ch;color:var(--ink-soft);}
+a{color:var(--teal);}
+button,select,input{font-family:var(--sans);}
+label{font-size:.8rem;color:var(--ink-soft);}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+.navrow{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;max-width:1140px;margin:0 auto;gap:14px;}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:1.15rem;color:var(--ink);flex-shrink:0;}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px color-mix(in srgb, var(--teal) 18%, transparent);}
+nav.links{display:flex;gap:16px;font-size:.85rem;overflow-x:auto;}
+nav.links a{color:var(--ink-soft);text-decoration:none;white-space:nowrap;}
+nav.links a:hover{color:var(--teal);}
+.navbtns{display:flex;gap:8px;flex-shrink:0;}
+.themebtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:7px;padding:6px 11px;cursor:pointer;font-size:.85rem;}
+.themebtn:focus-visible,a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+@media (max-width:960px){nav.links{display:none;}}
+
+.hero{padding:56px 0 32px;border-bottom:1px solid var(--line);}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:end;}
+@media (max-width:840px){.hero-grid{grid-template-columns:1fr;}}
+.eyebrow{color:var(--teal-deep);font-size:.85rem;margin-bottom:10px;}
+.hero h1{font-size:clamp(1.6rem,3.2vw,2.35rem);max-width:19ch;}
+.hero p.lead{font-size:1rem;max-width:56ch;}
+.live-box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;}
+.live-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+.live-label{font-size:.82rem;color:var(--ink-soft);}
+.live-status{font-size:.78rem;display:flex;align-items:center;gap:6px;color:var(--teal-deep);}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--teal);animation:pulse 1.6s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+.bignum{font-family:var(--mono);font-size:clamp(2.2rem,6vw,3rem);font-weight:500;letter-spacing:-.01em;}
+.bignum span{font-size:1rem;color:var(--ink-soft);margin-left:6px;}
+.substats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px;}
+.substat b{display:block;font-family:var(--mono);font-size:1.05rem;font-weight:500;}
+.substat{font-size:.74rem;color:var(--ink-soft);}
+.controls{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;}
+.controls button,.controls select{border:1px solid var(--line);background:var(--bg-alt);color:var(--ink);padding:7px 12px;border-radius:7px;cursor:pointer;font-size:.79rem;}
+.controls button.active{background:var(--teal);border-color:var(--teal);color:var(--surface);}
+.mode-row{display:flex;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px;}
+.mode-row button{flex:1;}
+.manual-entry{display:none;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:end;}
+.manual-entry.show{display:flex;}
+.manual-entry .field{display:flex;flex-direction:column;gap:4px;}
+.manual-entry input{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:7px 9px;border-radius:7px;width:92px;font-family:var(--mono);font-size:.85rem;}
+.manual-entry button{background:var(--teal);color:var(--surface);border:none;border-radius:7px;padding:8px 14px;font-size:.82rem;cursor:pointer;}
+
+section{padding:48px 0;border-bottom:1px solid var(--line);}
+section:last-of-type{border-bottom:none;}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:24px;flex-wrap:wrap;}
+.section-head h2{font-size:1.45rem;}
+.tag{font-size:.78rem;border:1px solid var(--line);border-radius:20px;padding:3px 11px;color:var(--ink-soft);white-space:nowrap;}
+.tag.active{background:var(--teal);border-color:var(--teal);color:var(--surface);}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;}
+.chart-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;}
+.chart-card canvas{max-height:300px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+@media (max-width:800px){.grid2,.grid3,.grid4{grid-template-columns:1fr 1fr;}}
+@media (max-width:520px){.grid2,.grid3,.grid4{grid-template-columns:1fr;}}
+.stat{background:var(--bg-alt);border:1px solid var(--line);border-radius:10px;padding:14px 16px;}
+.stat b{display:block;font-family:var(--mono);font-size:1.25rem;font-weight:500;}
+.stat span{font-size:.76rem;color:var(--ink-soft);}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px;}
+.toolbar select,.toolbar input{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 10px;border-radius:7px;font-size:.85rem;}
+.source-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+.source-tabs button{border:1px solid var(--line);background:var(--bg-alt);color:var(--ink-soft);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:.83rem;}
+.source-tabs button.active{background:var(--teal);border-color:var(--teal);color:var(--surface);}
+.source-panel{display:none;}
+.source-panel.show{display:block;}
+.upload-drop{border:1.5px dashed var(--line);border-radius:10px;padding:22px;text-align:center;font-size:.87rem;color:var(--ink-soft);}
+.upload-drop input{margin-top:10px;}
+.hint{font-size:.78rem;color:var(--ink-soft);margin-top:6px;}
+.err{color:var(--danger);font-size:.82rem;margin-top:8px;}
+
+.reco{display:flex;gap:14px;padding:16px 0;border-top:1px solid var(--line);}
+.reco:first-child{border-top:none;}
+.reco .mark{width:9px;height:9px;border-radius:50%;margin-top:7px;flex-shrink:0;}
+.reco .mark.ok{background:var(--teal);}
+.reco .mark.warn{background:var(--amber);}
+.reco .mark.crit{background:var(--danger);}
+.reco h4{margin:0 0 3px;font-size:.98rem;font-weight:600;color:var(--ink);font-family:var(--sans);}
+.reco p{margin:0;font-size:.9rem;}
+
+table{width:100%;border-collapse:collapse;font-size:.87rem;}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);}
+th{color:var(--ink-soft);font-weight:500;font-size:.77rem;}
+td.num,th.num{font-family:var(--mono);text-align:right;}
+tr.best td{color:var(--teal-deep);font-weight:600;}
+.badge{font-size:.72rem;padding:2px 9px;border-radius:20px;font-weight:500;}
+.badge.crit{background:var(--danger-soft);color:var(--danger);}
+.badge.warn{background:var(--amber-soft);color:var(--amber);}
+.badge.ok{background:color-mix(in srgb, var(--teal) 16%, transparent);color:var(--teal-deep);}
+.tablewrap{max-height:340px;overflow-y:auto;overflow-x:auto;}
+.del{background:none;border:none;color:var(--danger);cursor:pointer;font-size:.85rem;}
+
+.arch-wrap{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;overflow-x:auto;}
+.banner{background:var(--amber-soft);border:1px solid color-mix(in srgb, var(--amber) 45%, transparent);border-radius:10px;padding:14px 18px;font-size:.87rem;color:var(--ink);margin-bottom:24px;}
+.banner b{color:var(--amber);}
+.people{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px;}
+.people .card{font-size:.87rem;}
+.people .card b{display:block;font-family:var(--serif);font-size:1.02rem;color:var(--ink);margin-bottom:2px;}
+@media (max-width:700px){.people{grid-template-columns:1fr;}}
+
+.applyform{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:18px;}
+.applyform .field{display:flex;flex-direction:column;gap:4px;}
+.applyform input,.applyform select{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 10px;border-radius:7px;font-family:var(--mono);width:120px;}
+.applyform button{background:var(--teal);color:var(--surface);border:none;border-radius:7px;padding:9px 16px;font-size:.85rem;cursor:pointer;height:37px;}
+
+.billing-row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-bottom:22px;}
+.billing-row .field{display:flex;flex-direction:column;gap:5px;}
+.billing-row input,.billing-row select{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 10px;border-radius:7px;font-family:var(--mono);width:150px;}
+.slab-row{display:flex;justify-content:space-between;font-size:.88rem;padding:7px 0;border-top:1px solid var(--line);}
+.slab-row:first-child{border-top:none;}
+.slab-total{display:flex;justify-content:space-between;font-size:1.05rem;font-weight:600;padding-top:12px;margin-top:6px;border-top:2px solid var(--ink);color:var(--ink);}
+.billing-src{font-size:.78rem;color:var(--ink-soft);margin-bottom:14px;}
+
+footer{padding:34px 0;text-align:center;font-size:.82rem;color:var(--ink-soft);}
+.refs{font-size:.83rem;color:var(--ink-soft);}
+.refs li{margin-bottom:8px;}
+.legend-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:.8rem;color:var(--ink-soft);}
+.legend-row span{display:inline-flex;align-items:center;gap:6px;}
+.legend-row i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms !important;}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="navrow">
+    <div class="brand"><span class="dot"></span>Volt Ledger</div>
+    <nav class="links">
+      <a href="#monitor">Live</a><a href="#history">Dataset</a><a href="#breakdown">Appliances</a>
+      <a href="#forecast">Forecast</a><a href="#optimize">Optimize</a><a href="#billing">Billing</a>
+      <a href="#alerts">Alerts</a><a href="#architecture">Architecture</a><a href="#evaluation">Evaluation</a><a href="#about">About</a>
+    </nav>
+    <div class="navbtns"><button class="themebtn" id="themeToggle" aria-label="Toggle dark mode">◐ Theme</button></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">College Prototype — Presidency University</div>
+      <h1>Monitor, log, forecast and trim energy use — with your own numbers.</h1>
+      <p class="lead">Volt Ledger ships with a reproducible synthetic dataset so it works out of the box, but every panel accepts real input: import a CSV of meter readings, log manual readings by hand, or build an appliance-level load model. The forecast and billing recalculate from whichever source is active.</p>
+    </div>
+    <div class="live-box">
+      <div class="live-top">
+        <span class="live-label">Instantaneous power</span>
+        <span class="live-status"><span class="pulse" id="livePulse"></span><span id="liveStatusText">Live (simulated)</span></span>
+      </div>
+      <div class="bignum" id="powerNow">0<span>kW</span></div>
+      <div class="substats">
+        <div class="substat">Voltage<br><b id="voltNow">–</b></div>
+        <div class="substat">Current<br><b id="currNow">–</b></div>
+        <div class="substat">Energy today<br><b id="energyNow">–</b></div>
+      </div>
+      <div class="controls">
+        <button id="pauseBtn">Pause stream</button>
+        <button id="loadShift">Simulate load shift</button>
+        <select id="speedSel" aria-label="Stream speed">
+          <option value="2500">Normal speed</option>
+          <option value="1000">Fast</option>
+          <option value="5000">Slow</option>
+        </select>
+      </div>
+      <div class="mode-row">
+        <button id="modeSimBtn" class="active">Simulated stream</button>
+        <button id="modeManualBtn">Log my own reading</button>
+      </div>
+      <div class="manual-entry" id="manualEntry">
+        <div class="field"><label for="mPower">Power (kW)</label><input type="number" id="mPower" step="0.01" placeholder="2.4"></div>
+        <div class="field"><label for="mVolt">Voltage (V)</label><input type="number" id="mVolt" step="0.1" placeholder="230"></div>
+        <button id="mLogBtn">Log reading</button>
+      </div>
+      <div class="hint" id="manualCount"></div>
+    </div>
+  </div>
+</section>
+
+<section id="monitor">
+  <div class="wrap">
+    <div class="section-head">
+      <div><h2>Live monitor</h2><p>In simulated mode this follows a diurnal load curve plus noise. Switch to manual logging above and every reading you enter is plotted here in real time and folded into today's energy total.</p></div>
+      <div class="toolbar" style="margin:0;">
+        <label for="threshInput">Peak alert threshold&nbsp;</label>
+        <input type="number" id="threshInput" value="3.6" step="0.1" min="1" max="6" style="width:70px;">kW
+      </div>
+    </div>
+    <div class="chart-card"><canvas id="liveChart" height="90"></canvas></div>
+  </div>
+</section>
+
+<section id="history">
+  <div class="wrap">
+    <div class="section-head">
+      <div><h2>Historical dataset</h2><p>Choose what powers the history, forecast and billing panels below.</p></div>
+      <span class="tag" id="dataCount">720 records</span>
+    </div>
+    <div class="source-tabs">
+      <button class="src-tab active" data-src="synthetic">Synthetic demo (720 hrs)</button>
+      <button class="src-tab" data-src="csv">Import CSV</button>
+      <button class="src-tab" data-src="manual">My logged readings</button>
+    </div>
+    <div class="source-panel show" id="panel-synthetic">
+      <p style="margin:0;font-size:.87rem;">A reproducible 30-day hourly dataset with weekday/weekend variation, generated on load so the dashboard works without any input. Use this to explore the interface, then switch tabs to bring in real numbers.</p>
+    </div>
+    <div class="source-panel" id="panel-csv">
+      <div class="upload-drop">
+        Upload a CSV with columns <code>date,hour,power_kW</code> (optionally <code>voltage_V,current_A</code>). Each export below matches this format exactly.
+        <div><input type="file" id="csvUpload" accept=".csv,text/csv"></div>
+      </div>
+      <div class="err" id="csvErr"></div>
+    </div>
+    <div class="source-panel" id="panel-manual">
+      <p style="margin:0 0 10px;font-size:.87rem;">Every reading logged from the live monitor above lands here too. Add one directly if you're back-filling a day.</p>
+      <div class="manual-entry show" style="margin-bottom:16px;">
+        <div class="field"><label for="hDate">Date</label><input type="date" id="hDate"></div>
+        <div class="field"><label for="hHour">Hour (0–23)</label><input type="number" id="hHour" min="0" max="23" step="1" placeholder="14"></div>
+        <div class="field"><label for="hPower">Power (kW)</label><input type="number" id="hPower" step="0.01" placeholder="2.1"></div>
+        <button id="hAddBtn">Add row</button>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th>Date</th><th>Hour</th><th class="num">Power (kW)</th><th></th></tr></thead><tbody id="manualTable"></tbody></table></div>
+    </div>
+    <div class="toolbar" style="margin-top:18px;">
+      <select id="daySel" aria-label="Choose day"></select>
+      <button class="themebtn" id="exportCsv">⬇ Export day (CSV)</button>
+      <button class="themebtn" id="exportAll">⬇ Export full dataset (CSV)</button>
+    </div>
+    <div class="grid4" style="margin-bottom:20px;">
+      <div class="stat"><b id="statPeak">–</b><span>Peak (kW)</span></div>
+      <div class="stat"><b id="statAvg">–</b><span>Average (kW)</span></div>
+      <div class="stat"><b id="statTotal">–</b><span>Energy (kWh)</span></div>
+      <div class="stat"><b id="statVsAvg">–</b><span>vs. dataset average</span></div>
+    </div>
+    <div class="chart-card"><canvas id="historyChart" height="80"></canvas></div>
+  </div>
+</section>
+
+<section id="breakdown">
+  <div class="wrap">
+    <div class="section-head"><div><h2>Appliance load calculator</h2><p>Add the appliances actually running in your space — the breakdown chart, billing estimate and HVAC-share recommendation below switch to this model the moment you add one.</p></div></div>
+    <div class="applyform">
+      <div class="field"><label for="apName">Appliance</label><input type="text" id="apName" style="width:150px;" placeholder="Ceiling fan"></div>
+      <div class="field"><label for="apCat">Category</label>
+        <select id="apCat" style="width:120px;">
+          <option value="hvac">HVAC</option><option value="light">Lighting</option>
+          <option value="plug">Plug load</option><option value="equip">Equipment</option>
+        </select>
+      </div>
+      <div class="field"><label for="apWatt">Watts (each)</label><input type="number" id="apWatt" step="1" placeholder="75"></div>
+      <div class="field"><label for="apQty">Quantity</label><input type="number" id="apQty" step="1" min="1" value="1"></div>
+      <div class="field"><label for="apHrs">Hours/day</label><input type="number" id="apHrs" step="0.5" min="0" max="24" placeholder="8"></div>
+      <button id="apAddBtn">Add appliance</button>
+    </div>
+    <div class="tablewrap" style="margin-bottom:20px;">
+      <table><thead><tr><th>Appliance</th><th>Category</th><th class="num">W (unit)</th><th class="num">Qty</th><th class="num">Hrs/day</th><th class="num">kWh/day</th><th></th></tr></thead>
+        <tbody id="applianceTable"></tbody></table>
+    </div>
+    <div class="grid4" style="margin-bottom:20px;" id="applianceStats"></div>
+    <div class="chart-card">
+      <canvas id="breakdownChart" height="90"></canvas>
+      <div class="legend-row">
+        <span><i style="background:#0F6E63"></i>HVAC</span>
+        <span><i style="background:#C97A1F"></i>Lighting</span>
+        <span><i style="background:#4C6167"></i>Plug loads</span>
+        <span><i style="background:#8FB8C7"></i>Equipment</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="forecast">
+  <div class="wrap">
+    <div class="section-head">
+      <div><h2>Short-term forecast</h2><p id="forecastDesc">Recent observations feed a sliding-window projection standing in for the paper's LSTM stage. Shaded steps are forecast, not measured.</p></div>
+      <button class="themebtn" id="refreshForecast">↻ Refresh forecast</button>
+    </div>
+    <div class="chart-card"><canvas id="forecastChart" height="90"></canvas></div>
+  </div>
+</section>
+
+<section id="optimize">
+  <div class="wrap">
+    <div class="section-head">
+      <div><h2>Optimization recommendations</h2><p>Advisory suggestions derived from the current load and whichever breakdown is active. The system does not control equipment directly, matching the paper's stated scope.</p></div>
+      <span class="tag">Updated live</span>
+    </div>
+    <div class="card" id="recoList"></div>
+  </div>
+</section>
+
+<section id="billing">
+  <div class="wrap">
+    <div class="section-head"><div><h2>Billing estimate</h2><p>Projects a monthly bill from whichever data source is active — appliance model first if you've added one, otherwise the selected day's dataset — using a flat rate or a BESCOM-style slab structure.</p></div></div>
+    <div class="billing-src" id="billingSrc"></div>
+    <div class="billing-row">
+      <div class="field"><label for="rateMode">Tariff structure</label>
+        <select id="rateMode"><option value="slab">Slab (BESCOM-style)</option><option value="flat">Flat rate</option></select>
+      </div>
+      <div class="field" id="flatWrap" style="display:none;"><label for="flatRate">Rate (₹/kWh)</label><input type="number" id="flatRate" value="7.5" step="0.1"></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="slab-row"><span>Projected monthly energy</span><span id="billEnergy" style="font-family:var(--mono);">–</span></div>
+        <div id="slabBreakdown"></div>
+        <div class="slab-total"><span>Estimated bill</span><span id="billTotal">–</span></div>
+      </div>
+      <div class="card">
+        <p style="margin-bottom:8px;font-size:.88rem;">Karnataka BESCOM-style domestic slabs used for illustration:</p>
+        <table><tbody>
+          <tr><td>0–100 units</td><td class="num">₹4.15 / kWh</td></tr>
+          <tr><td>101–200 units</td><td class="num">₹5.60 / kWh</td></tr>
+          <tr><td>201–300 units</td><td class="num">₹7.10 / kWh</td></tr>
+          <tr><td>Above 300 units</td><td class="num">₹8.20 / kWh</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="alerts">
+  <div class="wrap">
+    <div class="section-head">
+      <div><h2>Alerts log</h2><p>Every time power (simulated or logged) crosses the threshold set in the live monitor, an event lands here — plus anomalies detected across the active dataset at load time.</p></div>
+      <button class="themebtn" id="exportAlerts">⬇ Export log (CSV)</button>
+    </div>
+    <div class="card tablewrap">
+      <table><thead><tr><th>Time</th><th>Severity</th><th>Event</th><th class="num">Power (kW)</th></tr></thead>
+        <tbody id="alertTable"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="wrap">
+    <div class="section-head"><div><h2>System architecture</h2><p>Five layers, matching the proposed design: generation, preprocessing, cloud storage, analytics/prediction and the dashboard shown above.</p></div></div>
+    <div class="arch-wrap">
+      <svg viewBox="0 0 980 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Architecture diagram: sensors to storage to analytics to dashboard to recommendations">
+        <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--ink-soft)"/></marker></defs>
+        <g font-family="IBM Plex Sans, sans-serif" font-size="13" fill="var(--ink)"><g id="archNodes"></g></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section id="evaluation">
+  <div class="wrap">
+    <div class="banner"><b>Illustrative values.</b> As the paper states, these figures are placeholders for the planned comparison and must be replaced with measured MAE / RMSE / R² once the models are actually run on real data.</div>
+    <div class="section-head"><div><h2>Model comparison</h2><p>Forecasting baselines against the LSTM candidate, using the paper's evaluation metrics.</p></div></div>
+    <div class="card" style="overflow-x:auto;">
+      <table><thead><tr><th>Model</th><th class="num">MAE (kW)</th><th class="num">RMSE (kW)</th><th class="num">R²</th></tr></thead>
+        <tbody id="modelTable"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <div class="section-head"><div><h2>About this prototype</h2><p style="max-width:70ch">This site implements the interface described in <em>AI-Based Smart Energy Consumption Monitoring and Optimization Platform</em>. It ships with generated demo data so it works immediately, and every input panel (CSV import, manual logging, appliance modelling) is real and feeds the charts below — but no physical meter is attached, consistent with the paper's own limitations section.</p></div></div>
+    <div class="people">
+      <div class="card"><b>Adithya</b>20231CSE0770</div>
+      <div class="card"><b>Mayur Math</b>20231CSE0730</div>
+      <div class="card"><b>Varun Kumar N</b>20241CSE3010</div>
+    </div>
+    <p style="margin-top:16px;font-size:.9rem;">Project guide: Nayeem Akhtar Sholapur — Department of Computer Science and Engineering, Presidency University, Bengaluru.</p>
+    <h3 style="margin-top:32px;font-size:1.1rem;">References</h3>
+    <ol class="refs">
+      <li>Amasyali &amp; El-Gohary, "A review of data-driven building energy consumption prediction studies," Renewable and Sustainable Energy Reviews, 2018.</li>
+      <li>Bourdeau et al., "Modeling and forecasting building energy consumption: A review of data-driven techniques," Sustainable Cities and Society, 2019.</li>
+      <li>Khalil et al., "Machine Learning, Deep Learning and Statistical Analysis for forecasting building energy consumption," Eng. Applications of AI, 2022.</li>
+      <li>Olu-Ajayi et al., "Data-Driven Tools for Building Energy Consumption Prediction: A Review," Energies, 2023.</li>
+      <li>Zhou, Fu &amp; Yang, "Big data driven smart energy management," Renewable and Sustainable Energy Reviews, 2016.</li>
+      <li>Chou et al., "Big data analytics and cloud computing for sustainable building energy efficiency," ICASI, 2016.</li>
+      <li>Fan, Xiao &amp; Zhang, "Unsupervised data analytics in mining big building operational data," Energy and Buildings, 2018.</li>
+    </ol>
+  </div>
+</section>
+
+<footer>Volt Ledger — academic prototype dashboard · demo data by default, your data on request · built to accompany the project report</footer>
+
+<script>
+(function(){
+  var root=document.documentElement, tbtn=document.getElementById('themeToggle');
+  tbtn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    root.setAttribute('data-theme', cur==='dark'?'light':'dark');
+    try{localStorage.setItem('vl-theme', root.getAttribute('data-theme'));}catch(e){}
+  });
+  try{var saved=localStorage.getItem('vl-theme'); if(saved) root.setAttribute('data-theme',saved);}catch(e){}
+  var cssVar=function(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();};
+  var fmt=function(n,d){return Number(n).toFixed(d===undefined?1:d);};
+
+  var dl=null;
+  if(window.claude && window.claude.use){
+    window.claude.use('downloads').then(function(d){dl=d;}).catch(function(){});
+  }
+  function download(filename,text){
+    if(dl){ dl.save({filename:filename, data:text}).catch(function(){ fallbackDownload(filename,text); }); return; }
+    fallbackDownload(filename,text);
+  }
+  function fallbackDownload(filename,text){
+    var blob=new Blob([text],{type:'text/csv'}), url=URL.createObjectURL(blob);
+    var a=document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+  }
+
+  // ---- persistence ----
+  function loadJSON(key,fallback){ try{ var v=localStorage.getItem(key); return v?JSON.parse(v):fallback; }catch(e){ return fallback; } }
+  function saveJSON(key,val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+
+  // ---- synthetic 30-day dataset (fallback / demo source) ----
+  function diurnal(hr,weekend){
+    hr=((hr%24)+24)%24;
+    var base=2.0 + 1.6*Math.sin((hr-6)/24*2*Math.PI) + 1.1*Math.max(0, Math.sin((hr-18)/6*Math.PI));
+    return weekend ? base*0.82 : base;
+  }
+  function buildSynthetic(){
+    var DAYS=30, rows=[]; var today=new Date();
+    for(var d=DAYS-1; d>=0; d--){
+      var date=new Date(today); date.setDate(today.getDate()-d);
+      var isWknd=(date.getDay()===0||date.getDay()===6);
+      for(var h=0; h<24; h++){
+        var p=Math.max(0.25, diurnal(h,isWknd) + (Math.random()-0.5)*0.35);
+        var v=228+Math.random()*6;
+        rows.push({day:date.toISOString().slice(0,10), hour:h, power:p, volt:v, curr:p*1000/v});
+      }
+    }
+    return rows;
+  }
+  var syntheticData=buildSynthetic();
+
+  // ---- appliances (drives its own synthetic-style breakdown when present) ----
+  var appliances=loadJSON('vl-appliances', []);
+  function applianceDailyKwh(a){ return (a.watt*a.qty*a.hrs)/1000; }
+  function renderAppliances(){
+    var tb=document.getElementById('applianceTable');
+    if(appliances.length===0){
+      tb.innerHTML='<tr><td colspan="7" style="color:var(--ink-soft);">No appliances added yet — using the synthetic breakdown below.</td></tr>';
+    } else {
+      tb.innerHTML=appliances.map(function(a,i){
+        var catLabel={hvac:'HVAC',light:'Lighting',plug:'Plug load',equip:'Equipment'}[a.cat];
+        return '<tr><td>'+a.name+'</td><td>'+catLabel+'</td><td class="num">'+a.watt+'</td><td class="num">'+a.qty+'</td><td class="num">'+a.hrs+'</td><td class="num">'+fmt(applianceDailyKwh(a),2)+'</td><td><button class="del" data-i="'+i+'">Remove</button></td></tr>';
+      }).join('');
+    }
+    var totalKwh=appliances.reduce(function(s,a){return s+applianceDailyKwh(a);},0);
+    var byCat={hvac:0,light:0,plug:0,equip:0};
+    appliances.forEach(function(a){ byCat[a.cat]+=applianceDailyKwh(a); });
+    document.getElementById('applianceStats').innerHTML =
+      '<div class="stat"><b>'+appliances.length+'</b><span>Appliances</span></div>'+
+      '<div class="stat"><b>'+fmt(totalKwh,2)+'</b><span>kWh / day</span></div>'+
+      '<div class="stat"><b>'+fmt(totalKwh*30,0)+'</b><span>kWh / month (est.)</span></div>'+
+      '<div class="stat"><b>'+(totalKwh>0?fmt(byCat.hvac/totalKwh*100,0):'0')+'%</b><span>HVAC share</span></div>';
+    tb.querySelectorAll('.del').forEach(function(btn){
+      btn.addEventListener('click',function(){ appliances.splice(parseInt(this.dataset.i,10),1); saveJSON('vl-appliances',appliances); renderAppliances(); renderBreakdownFromActive(); computeBill(); updateRecos(lastPower); });
+    });
+    saveJSON('vl-appliances', appliances);
+  }
+  document.getElementById('apAddBtn').addEventListener('click',function(){
+    var name=document.getElementById('apName').value.trim()||'Appliance';
+    var cat=document.getElementById('apCat').value;
+    var watt=parseFloat(document.getElementById('apWatt').value);
+    var qty=parseFloat(document.getElementById('apQty').value)||1;
+    var hrs=parseFloat(document.getElementById('apHrs').value);
+    if(!watt || watt<=0 || !hrs || hrs<0){ return; }
+    appliances.push({name:name,cat:cat,watt:watt,qty:qty,hrs:hrs});
+    document.getElementById('apName').value=''; document.getElementById('apWatt').value=''; document.getElementById('apHrs').value=''; document.getElementById('apQty').value='1';
+    renderAppliances(); renderBreakdownFromActive(); computeBill(); updateRecos(lastPower);
+  });
+
+  // ---- data source state ----
+  var dataSource='synthetic'; // synthetic | csv | manual
+  var csvData=[]; // rows from uploaded CSV
+  var manualRows=loadJSON('vl-manual-rows', []); // {day,hour,power}
+
+  function activeDataset(){
+    if(dataSource==='csv' && csvData.length) return csvData;
+    if(dataSource==='manual' && manualRows.length) return manualRows.map(function(r){return {day:r.day,hour:r.hour,power:r.power,volt:r.volt||230,curr:(r.power*1000/(r.volt||230))};});
+    return syntheticData;
+  }
+
+  document.querySelectorAll('.src-tab').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.src-tab').forEach(function(b){b.classList.remove('active');});
+      document.querySelectorAll('.source-panel').forEach(function(p){p.classList.remove('show');});
+      this.classList.add('active');
+      dataSource=this.dataset.src;
+      document.getElementById('panel-'+dataSource).classList.add('show');
+      refreshDataset();
+    });
+  });
+
+  var daySel=document.getElementById('daySel');
+  var currentDayStats=null, overallAvg=0;
+
+  function refreshDataset(){
+    var ds=activeDataset();
+    document.getElementById('dataCount').textContent=ds.length+' records';
+    var uniqueDays=[...new Set(ds.map(function(r){return r.day;}))].sort();
+    daySel.innerHTML='';
+    if(uniqueDays.length===0){
+      daySel.innerHTML='<option>No data yet</option>';
+      document.getElementById('statPeak').textContent='–'; document.getElementById('statAvg').textContent='–';
+      document.getElementById('statTotal').textContent='–'; document.getElementById('statVsAvg').textContent='–';
+      histChart.data.labels=[]; histChart.data.datasets[0].data=[]; histChart.update();
+      brkChart.data.labels=[]; brkChart.data.datasets.forEach(function(d){d.data=[];}); brkChart.update();
+      currentDayStats={peak:0,avg:0,total:0,rows:[]};
+      computeBill(); return;
+    }
+    uniqueDays.forEach(function(dstr,i){
+      var opt=document.createElement('option'); opt.value=dstr; opt.textContent=dstr+(i===uniqueDays.length-1?' (latest)':'');
+      daySel.appendChild(opt);
+    });
+    daySel.value=uniqueDays[uniqueDays.length-1];
+    overallAvg = ds.reduce(function(s,r){return s+r.power;},0)/ds.length;
+    currentDayStats=renderDay(daySel.value);
+    renderBreakdownFromActive();
+    computeBill();
+  }
+
+  var histCtx=document.getElementById('historyChart').getContext('2d');
+  var histChart=new Chart(histCtx,{type:'line',data:{labels:[],datasets:[{label:'Power (kW)',data:[],borderColor:cssVar('--teal'),backgroundColor:'color-mix(in srgb, '+cssVar('--teal')+' 15%, transparent)',fill:true,tension:.3,pointRadius:2,borderWidth:2}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:cssVar('--ink-soft')},grid:{display:false}},y:{ticks:{color:cssVar('--ink-soft')},grid:{color:cssVar('--line')},title:{display:true,text:'kW',color:cssVar('--ink-soft')}}}}});
+
+  var brkCtx=document.getElementById('breakdownChart').getContext('2d');
+  var brkChart=new Chart(brkCtx,{type:'bar',data:{labels:[],datasets:[
+      {label:'HVAC',data:[],backgroundColor:'#0F6E63',stack:'s'},
+      {label:'Lighting',data:[],backgroundColor:'#C97A1F',stack:'s'},
+      {label:'Plug loads',data:[],backgroundColor:'#4C6167',stack:'s'},
+      {label:'Equipment',data:[],backgroundColor:'#8FB8C7',stack:'s'}
+    ]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:cssVar('--ink-soft')},grid:{display:false}},y:{stacked:true,ticks:{color:cssVar('--ink-soft')},grid:{color:cssVar('--line')},title:{display:true,text:'kWh',color:cssVar('--ink-soft')}}}}});
+
+  function renderDay(dstr){
+    var rows=activeDataset().filter(function(r){return r.day===dstr;}).sort(function(a,b){return a.hour-b.hour;});
+    var labels=rows.map(function(r){return String(r.hour).padStart(2,'0')+':00';});
+    var powers=rows.map(function(r){return +r.power.toFixed(2);});
+    histChart.data.labels=labels; histChart.data.datasets[0].data=powers; histChart.update();
+    var peak=powers.length?Math.max.apply(null,powers):0, avg=powers.length?powers.reduce(function(a,b){return a+b;},0)/powers.length:0;
+    var total=powers.reduce(function(a,b){return a+b;},0);
+    document.getElementById('statPeak').textContent=fmt(peak);
+    document.getElementById('statAvg').textContent=fmt(avg);
+    document.getElementById('statTotal').textContent=fmt(total,1);
+    var diffPct=overallAvg?((avg-overallAvg)/overallAvg*100):0;
+    document.getElementById('statVsAvg').textContent=(diffPct>=0?'+':'')+fmt(diffPct,1)+'%';
+    return {peak:peak,avg:avg,total:total,rows:rows,labels:labels};
+  }
+  daySel.addEventListener('change',function(){ currentDayStats=renderDay(this.value); computeBill(); updateRecos(lastPower); });
+
+  function renderBreakdownFromActive(){
+    if(appliances.length>0){
+      // real appliance-derived hourly-flat profile scaled across the day
+      var byCat={hvac:0,light:0,plug:0,equip:0};
+      appliances.forEach(function(a){ byCat[a.cat]+=applianceDailyKwh(a); });
+      var labels=Array.from({length:24},function(_,h){return String(h).padStart(2,'0')+':00';});
+      var frac=function(cat,h){ return diurnal(h,false)/ (2.0+1.6+1.1) ; };
+      brkChart.data.labels=labels;
+      ['hvac','light','plug','equip'].forEach(function(cat,idx){
+        brkChart.data.datasets[idx].data=labels.map(function(_,h){ return +(byCat[cat]*frac(cat,h)*2.4).toFixed(3); });
+      });
+      brkChart.update();
+    } else if(currentDayStats && currentDayStats.rows.length){
+      var labels2=currentDayStats.labels;
+      var hvacShare=0.40, lightShare=0.13, plugShare=0.23;
+      brkChart.data.labels=labels2;
+      brkChart.data.datasets[0].data=currentDayStats.rows.map(function(r){return +(r.power*hvacShare).toFixed(2);});
+      brkChart.data.datasets[1].data=currentDayStats.rows.map(function(r){return +(r.power*lightShare).toFixed(2);});
+      brkChart.data.datasets[2].data=currentDayStats.rows.map(function(r){return +(r.power*plugShare).toFixed(2);});
+      brkChart.data.datasets[3].data=currentDayStats.rows.map(function(r){return +(r.power*(1-hvacShare-lightShare-plugShare)).toFixed(2);});
+      brkChart.update();
+    }
+  }
+
+  document.getElementById('exportCsv').addEventListener('click',function(){
+    var rows=activeDataset().filter(function(r){return r.day===daySel.value;});
+    var csv='date,hour,power_kW,voltage_V,current_A\n'+
+      rows.map(function(r){return [r.day,r.hour,r.power.toFixed(3),(r.volt||230).toFixed(2),(r.curr||(r.power*1000/230)).toFixed(2)].join(',');}).join('\n');
+    download('volt-ledger_'+daySel.value+'.csv', csv);
+  });
+  document.getElementById('exportAll').addEventListener('click',function(){
+    var csv='date,hour,power_kW,voltage_V,current_A\n'+
+      activeDataset().map(function(r){return [r.day,r.hour,r.power.toFixed(3),(r.volt||230).toFixed(2),(r.curr||(r.power*1000/230)).toFixed(2)].join(',');}).join('\n');
+    download('volt-ledger_dataset.csv', csv);
+  });
+
+  // ---- CSV import ----
+  document.getElementById('csvUpload').addEventListener('change',function(e){
+    var file=e.target.files[0]; var errEl=document.getElementById('csvErr'); errEl.textContent='';
+    if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      try{
+        var text=ev.target.result;
+        var lines=text.split(/\r?\n/).filter(function(l){return l.trim().length;});
+        var header=lines[0].split(',').map(function(h){return h.trim().toLowerCase();});
+        var iDate=header.indexOf('date'), iHour=header.indexOf('hour'), iPow=header.indexOf('power_kw');
+        var iVolt=header.indexOf('voltage_v'), iCurr=header.indexOf('current_a');
+        if(iDate<0||iHour<0||iPow<0) throw new Error('CSV needs at least date, hour, power_kW columns.');
+        var rows=[];
+        for(var i=1;i<lines.length;i++){
+          var cols=lines[i].split(',');
+          var p=parseFloat(cols[iPow]); var h=parseInt(cols[iHour],10);
+          if(isNaN(p)||isNaN(h)) continue;
+          rows.push({day:cols[iDate].trim(), hour:h, power:p, volt:iVolt>=0?parseFloat(cols[iVolt]):230, curr:iCurr>=0?parseFloat(cols[iCurr]):(p*1000/230)});
+        }
+        if(rows.length===0) throw new Error('No valid rows found.');
+        csvData=rows; refreshDataset();
+      }catch(err){ errEl.textContent='Could not parse that file: '+err.message; }
+    };
+    reader.readAsText(file);
+  });
+
+  // ---- manual dataset entries (history tab back-fill) ----
+  function renderManualTable(){
+    var tb=document.getElementById('manualTable');
+    tb.innerHTML = manualRows.length ? manualRows.slice().reverse().map(function(r,ri){
+      var i=manualRows.length-1-ri;
+      return '<tr><td>'+r.day+'</td><td>'+r.hour+'</td><td class="num">'+fmt(r.power,2)+'</td><td><button class="del" data-i="'+i+'">Remove</button></td></tr>';
+    }).join('') : '<tr><td colspan="4" style="color:var(--ink-soft);">No manual readings logged yet.</td></tr>';
+    tb.querySelectorAll('.del').forEach(function(btn){
+      btn.addEventListener('click',function(){ manualRows.splice(parseInt(this.dataset.i,10),1); saveJSON('vl-manual-rows',manualRows); renderManualTable(); if(dataSource==='manual') refreshDataset(); document.getElementById('manualCount').textContent=manualRows.length+' logged reading'+(manualRows.length===1?'':'s'); });
+    });
+  }
+  document.getElementById('hAddBtn').addEventListener('click',function(){
+    var d=document.getElementById('hDate').value, h=parseInt(document.getElementById('hHour').value,10), p=parseFloat(document.getElementById('hPower').value);
+    if(!d||isNaN(h)||h<0||h>23||isNaN(p)) return;
+    manualRows.push({day:d,hour:h,power:p,volt:230}); saveJSON('vl-manual-rows',manualRows);
+    document.getElementById('hHour').value=''; document.getElementById('hPower').value='';
+    renderManualTable(); if(dataSource==='manual') refreshDataset();
+    document.getElementById('manualCount').textContent=manualRows.length+' logged reading'+(manualRows.length===1?'':'s');
+  });
+
+  // ---- billing ----
+  function slabCost(units){
+    var tiers=[[100,4.15],[100,5.60],[100,7.10],[Infinity,8.20]], remain=units, total=0, rows=[];
+    for(var i=0;i<tiers.length && remain>0;i++){
+      var use=Math.min(remain,tiers[i][0]); var cost=use*tiers[i][1];
+      rows.push({label:(i===0?'0–100':(i===tiers.length-1?'Above 300 ':((i*100+1)+'–'+((i+1)*100)))+' units'),units:use,cost:cost});
+      total+=cost; remain-=use;
+    }
+    return {total:total, rows:rows};
+  }
+  function computeBill(){
+    var monthlyKwh, srcLabel;
+    if(appliances.length>0){
+      monthlyKwh = appliances.reduce(function(s,a){return s+applianceDailyKwh(a);},0) * 30;
+      srcLabel='Using your appliance model ('+appliances.length+' item'+(appliances.length===1?'':'s')+') × 30 days.';
+    } else if(currentDayStats){
+      monthlyKwh = currentDayStats.total * 30;
+      srcLabel="Using the selected day's total ("+fmt(currentDayStats.total,1)+' kWh) × 30 days from the '+dataSource+' dataset.';
+    } else { monthlyKwh=0; srcLabel='No data available yet.'; }
+    document.getElementById('billingSrc').textContent=srcLabel;
+    document.getElementById('billEnergy').textContent = fmt(monthlyKwh,0)+' kWh';
+    var mode=document.getElementById('rateMode').value;
+    var brkEl=document.getElementById('slabBreakdown');
+    if(mode==='flat'){
+      var rate=parseFloat(document.getElementById('flatRate').value)||7.5;
+      var total=monthlyKwh*rate;
+      brkEl.innerHTML='<div class="slab-row"><span>'+fmt(monthlyKwh,0)+' kWh × ₹'+fmt(rate,2)+'</span><span>₹'+fmt(total,0)+'</span></div>';
+      document.getElementById('billTotal').textContent='₹'+fmt(total,0);
+    } else {
+      var res=slabCost(monthlyKwh);
+      brkEl.innerHTML=res.rows.map(function(r){return '<div class="slab-row"><span>'+r.label+' ('+fmt(r.units,0)+' kWh)</span><span>₹'+fmt(r.cost,0)+'</span></div>';}).join('');
+      document.getElementById('billTotal').textContent='₹'+fmt(res.total,0);
+    }
+  }
+  document.getElementById('rateMode').addEventListener('change',function(){
+    document.getElementById('flatWrap').style.display=this.value==='flat'?'flex':'none'; computeBill();
+  });
+  document.getElementById('flatRate').addEventListener('input',computeBill);
+
+  // ---- alerts log ----
+  var alerts=[]; var threshold=3.6;
+  function logAlert(sev,label,val,when){
+    alerts.unshift({t:when||new Date().toLocaleString(),sev:sev,label:label,val:val});
+    if(alerts.length>60) alerts.pop();
+    renderAlerts();
+  }
+  function renderAlerts(){
+    document.getElementById('alertTable').innerHTML=alerts.map(function(a){
+      return '<tr><td>'+a.t+'</td><td><span class="badge '+a.sev+'">'+a.sev.toUpperCase()+'</span></td><td>'+a.label+'</td><td class="num">'+fmt(a.val)+'</td></tr>';
+    }).join('') || '<tr><td colspan="4" style="color:var(--ink-soft);">No events yet.</td></tr>';
+  }
+  syntheticData.slice().sort(function(a,b){return b.power-a.power;}).slice(0,6).forEach(function(r){
+    logAlert('warn','Historical peak — '+r.day+' '+String(r.hour).padStart(2,'0')+':00', r.power, r.day+' '+String(r.hour).padStart(2,'0')+':00');
+  });
+  document.getElementById('exportAlerts').addEventListener('click',function(){
+    var csv='time,severity,event,power_kW\n'+alerts.map(function(a){return [a.t,a.sev,'"'+a.label+'"',a.val.toFixed(2)].join(',');}).join('\n');
+    download('volt-ledger_alerts.csv', csv);
+  });
+  document.getElementById('threshInput').addEventListener('change',function(){ threshold=parseFloat(this.value)||3.6; });
+
+  // ---- live stream (simulated or manual) ----
+  var N=40, t0=Date.now(), power=[], volt=[], curr=[], energyTotal=0, running=true, shiftBoost=0, timer, lastPower=0.9, manualMode=false;
+  var manualPoints=[]; // {idx, power} markers logged this session
+  for(var i=0;i<N;i++){
+    var base=diurnal(i,false)+(Math.random()-0.5)*0.4;
+    power.push(Math.max(0.3,base)); volt.push(228+Math.random()*6); curr.push(power[i]*1000/volt[i]);
+  }
+  var liveCtx=document.getElementById('liveChart').getContext('2d');
+  var liveChart=new Chart(liveCtx,{type:'line',data:{labels:power.map(function(_,idx){return idx;}),
+    datasets:[
+      {label:'Power (kW)',data:power,borderColor:cssVar('--teal'),backgroundColor:'transparent',tension:.35,pointRadius:0,borderWidth:2},
+      {label:'Your readings',data:new Array(power.length).fill(null),borderColor:'transparent',backgroundColor:cssVar('--amber'),pointRadius:5,pointStyle:'circle',showLine:false}
+    ]},
+    options:{animation:{duration:250},plugins:{legend:{display:false}},scales:{x:{display:false},y:{ticks:{color:cssVar('--ink-soft')},grid:{color:cssVar('--line')},title:{display:true,text:'kW',color:cssVar('--ink-soft')}}}}});
+
+  function tick(){
+    if(!running || manualMode) return;
+    power.shift(); volt.shift(); curr.shift();
+    liveChart.data.datasets[1].data.shift(); liveChart.data.datasets[1].data.push(null);
+    var idx=(Date.now()-t0)/2000;
+    var base=diurnal(idx,false)+(Math.random()-0.5)*0.4+shiftBoost;
+    var p=Math.max(0.25,base), v=228+Math.random()*6;
+    power.push(p); volt.push(v); curr.push(p*1000/v);
+    energyTotal += p*(2/3600); lastPower=p;
+    liveChart.data.datasets[0].data=power; liveChart.update('none');
+    document.getElementById('powerNow').innerHTML=fmt(p)+'<span>kW</span>';
+    document.getElementById('voltNow').textContent=fmt(v)+' V';
+    document.getElementById('currNow').textContent=fmt(curr[curr.length-1])+' A';
+    document.getElementById('energyNow').textContent=fmt(energyTotal,2)+' kWh';
+    updateRecos(p);
+    if(p>threshold) logAlert('crit','Live threshold exceeded', p);
+    else if(p>threshold*0.85) logAlert('warn','Approaching threshold', p);
+    shiftBoost*=0.9;
+  }
+  timer=setInterval(tick,2500); tick();
+  document.getElementById('pauseBtn').addEventListener('click',function(){
+    running=!running; this.textContent=running?'Pause stream':'Resume stream'; this.classList.toggle('active',!running);
+  });
+  document.getElementById('loadShift').addEventListener('click',function(){ shiftBoost=-1.2; });
+  document.getElementById('speedSel').addEventListener('change',function(){
+    clearInterval(timer); timer=setInterval(tick,parseInt(this.value,10));
+  });
+
+  document.getElementById('modeSimBtn').addEventListener('click',function(){
+    manualMode=false; this.classList.add('active'); document.getElementById('modeManualBtn').classList.remove('active');
+    document.getElementById('manualEntry').classList.remove('show');
+    document.getElementById('liveStatusText').textContent='Live (simulated)';
+    document.getElementById('livePulse').style.background=cssVar('--teal');
+  });
+  document.getElementById('modeManualBtn').addEventListener('click',function(){
+    manualMode=true; this.classList.add('active'); document.getElementById('modeSimBtn').classList.remove('active');
+    document.getElementById('manualEntry').classList.add('show');
+    document.getElementById('liveStatusText').textContent='Manual entry mode';
+    document.getElementById('livePulse').style.background=cssVar('--amber');
+  });
+  document.getElementById('mLogBtn').addEventListener('click',function(){
+    var p=parseFloat(document.getElementById('mPower').value), v=parseFloat(document.getElementById('mVolt').value)||230;
+    if(isNaN(p)||p<0) return;
+    power.shift(); volt.shift(); curr.shift();
+    liveChart.data.datasets[1].data.shift(); liveChart.data.datasets[1].data.push(p);
+    power.push(p); volt.push(v); curr.push(p*1000/v);
+    energyTotal += p*(2500/3600000)*10; lastPower=p;
+    liveChart.data.datasets[0].data=power; liveChart.update('none');
+    document.getElementById('powerNow').innerHTML=fmt(p)+'<span>kW</span>';
+    document.getElementById('voltNow').textContent=fmt(v)+' V';
+    document.getElementById('currNow').textContent=fmt(curr[curr.length-1])+' A';
+    document.getElementById('energyNow').textContent=fmt(energyTotal,2)+' kWh';
+    updateRecos(p);
+    if(p>threshold) logAlert('crit','Manual reading above threshold', p);
+    var now=new Date();
+    manualRows.push({day:now.toISOString().slice(0,10), hour:now.getHours(), power:p, volt:v});
+    saveJSON('vl-manual-rows', manualRows); renderManualTable();
+    document.getElementById('manualCount').textContent=manualRows.length+' logged reading'+(manualRows.length===1?'':'s');
+    if(dataSource==='manual') refreshDataset();
+    document.getElementById('mPower').value=''; document.getElementById('mVolt').value='';
+  });
+
+  // ---- forecast: real linear-trend when enough logged/CSV points exist, else illustrative ----
+  var fCtx=document.getElementById('forecastChart').getContext('2d'), fChart=null;
+  function linregForecast(vals, steps){
+    var n=vals.length, sx=0, sy=0, sxy=0, sxx=0;
+    for(var i=0;i<n;i++){ sx+=i; sy+=vals[i]; sxy+=i*vals[i]; sxx+=i*i; }
+    var slope=(n*sxy-sx*sy)/(n*sxx-sx*sx||1), intercept=(sy-slope*sx)/n;
+    var out=[];
+    for(var k=0;k<steps;k++){ out.push(Math.max(0.1, intercept+slope*(n+k))); }
+    return out;
+  }
+  function buildForecast(){
+    var realVals=[];
+    if(dataSource==='csv' && csvData.length>=6) realVals=csvData.slice(-16).map(function(r){return r.power;});
+    else if(dataSource==='manual' && manualRows.length>=6) realVals=manualRows.slice(-16).map(function(r){return r.power;});
+    var desc=document.getElementById('forecastDesc');
+    var hist, fut, allLabels;
+    if(realVals.length>=6){
+      fut=linregForecast(realVals,8);
+      hist=realVals.concat(new Array(fut.length).fill(null));
+      var futData=new Array(realVals.length-1).fill(null).concat([realVals[realVals.length-1]]).concat(fut);
+      allLabels=realVals.map(function(_,i){return 'T-'+(realVals.length-i);}).concat(fut.map(function(_,i){return 'T+'+(i+1);}));
+      desc.textContent='A linear trend fitted to your last '+realVals.length+" logged/imported readings, projected 8 steps ahead — a simple stand-in for the paper's LSTM sliding-window stage.";
+      renderForecastChart(allLabels,hist,futData);
+    } else {
+      var h2=power.slice(-20), lastVal=h2[h2.length-1], f2=[];
+      for(var k=1;k<=8;k++){
+        var hr=(((Date.now()-t0)/2000)+k)%24;
+        lastVal = diurnal(hr,false)*0.5 + lastVal*0.5 + (Math.random()-0.5)*0.2;
+        f2.push(Math.max(0.2,lastVal));
+      }
+      var allLabels2=h2.map(function(_,i){return 'T-'+(h2.length-i);}).concat(f2.map(function(_,i){return 'T+'+(i+1);}));
+      var histData2=h2.concat(new Array(f2.length).fill(null));
+      var futData2=new Array(h2.length-1).fill(null).concat([h2[h2.length-1]]).concat(f2);
+      desc.textContent='Illustrative projection from the simulated stream. Log at least 6 manual readings, or import a CSV, to switch this to a real trend fitted to your own numbers.';
+      renderForecastChart(allLabels2,histData2,futData2);
+    }
+  }
+  function renderForecastChart(labels,histData,futData){
+    if(fChart){ fChart.data.labels=labels; fChart.data.datasets[0].data=histData; fChart.data.datasets[1].data=futData; fChart.update(); }
+    else{
+      fChart=new Chart(fCtx,{type:'line',data:{labels:labels,datasets:[
+        {label:'Observed',data:histData,borderColor:cssVar('--teal'),pointRadius:0,borderWidth:2,tension:.3},
+        {label:'Forecast',data:futData,borderColor:cssVar('--amber'),borderDash:[5,4],pointRadius:0,borderWidth:2,tension:.3}
+      ]},options:{plugins:{legend:{labels:{color:cssVar('--ink-soft')}}},scales:{x:{ticks:{color:cssVar('--ink-soft'),maxRotation:0,autoSkip:true},grid:{display:false}},y:{ticks:{color:cssVar('--ink-soft')},grid:{color:cssVar('--line')},title:{display:true,text:'kW',color:cssVar('--ink-soft')}}}}});
+    }
+  }
+  buildForecast();
+  document.getElementById('refreshForecast').addEventListener('click',buildForecast);
+  setInterval(buildForecast,10000);
+
+  // ---- recommendations ----
+  var recoList=document.getElementById('recoList');
+  function updateRecos(p){
+    var items=[];
+    if(p>threshold){items.push({m:'crit',h:'Peak load detected',t:'Current draw is above your '+threshold+' kW threshold. Consider staggering non-essential equipment for the next hour.'});}
+    else if(p>threshold*0.75){items.push({m:'warn',h:'Approaching peak band',t:'Load is trending upward. Shifting flexible tasks now can avoid a peak-tariff window.'});}
+    else{items.push({m:'ok',h:'Load within normal range',t:'Current consumption sits comfortably inside the typical band for this hour.'});}
+    var hvacShare;
+    if(appliances.length>0){
+      var total=appliances.reduce(function(s,a){return s+applianceDailyKwh(a);},0);
+      var hvacKwh=appliances.filter(function(a){return a.cat==='hvac';}).reduce(function(s,a){return s+applianceDailyKwh(a);},0);
+      hvacShare = total>0 ? hvacKwh/total*100 : 0;
+      items.push({m: hvacShare>45?'warn':'ok', h:'HVAC share of load (from your appliances)', t:'HVAC accounts for about '+fmt(hvacShare,0)+'% of your modelled daily energy — '+(hvacShare>45?'worth checking setpoints or run-time.':'in line with expectations.')});
+    } else {
+      hvacShare=40;
+      items.push({m:'ok', h:'HVAC share of load (synthetic estimate)', t:'Add appliances above to replace this estimate with a figure computed from your own equipment.'});
+    }
+    items.push({m:'warn',h:'Forecast-informed scheduling',t:'The forecast panel projects the next few steps; pre-cooling or pre-heating ahead of a rise can flatten the curve.'});
+    recoList.innerHTML=items.map(function(it){return '<div class="reco"><span class="mark '+it.m+'"></span><div><h4>'+it.h+'</h4><p>'+it.t+'</p></div></div>';}).join('');
+  }
+
+  // ---- model comparison (illustrative, per paper) ----
+  var rows=[['Linear Regression',0.62,0.81,0.71],['Decision Tree',0.55,0.74,0.76],['Random Forest',0.41,0.58,0.85],
+    ['Support Vector Regression',0.49,0.66,0.79],['XGBoost-style Gradient Boosting',0.37,0.52,0.88],['LSTM (proposed)',0.31,0.46,0.91]];
+  document.getElementById('modelTable').innerHTML=rows.map(function(r,i){
+    return '<tr'+(i===rows.length-1?' class="best"':'')+'><td>'+r[0]+'</td><td class="num">'+r[1].toFixed(2)+'</td><td class="num">'+r[2].toFixed(2)+'</td><td class="num">'+r[3].toFixed(2)+'</td></tr>';
+  }).join('');
+
+  // ---- architecture svg ----
+  var nodes=[['Sensors /\\nSimulator',30],['Preprocessing',215],['Cloud Storage',400],['ML / LSTM\\nAnalytics',585],['Dashboard +\\nRecommendations',770]];
+  var svgNS='http://www.w3.org/2000/svg', g=document.getElementById('archNodes');
+  nodes.forEach(function(n,i){
+    var x=n[1];
+    var rect=document.createElementNS(svgNS,'rect');
+    rect.setAttribute('x',x); rect.setAttribute('y',70); rect.setAttribute('width',150); rect.setAttribute('height',54);
+    rect.setAttribute('rx',10); rect.setAttribute('fill', i===4?cssVar('--teal'):'var(--surface)'); rect.setAttribute('stroke','var(--line)');
+    g.appendChild(rect);
+    n[0].split('\\n').forEach(function(line,li){
+      var txt=document.createElementNS(svgNS,'text');
+      txt.setAttribute('x',x+75); txt.setAttribute('y',95+li*16); txt.setAttribute('text-anchor','middle');
+      txt.setAttribute('fill', i===4?cssVar('--surface'):'var(--ink)'); txt.textContent=line; g.appendChild(txt);
+    });
+    if(i<nodes.length-1){
+      var line=document.createElementNS(svgNS,'line');
+      line.setAttribute('x1',x+150); line.setAttribute('y1',97); line.setAttribute('x2',nodes[i+1][1]-4); line.setAttribute('y2',97);
+      line.setAttribute('stroke','var(--ink-soft)'); line.setAttribute('marker-end','url(#arrow)'); g.appendChild(line);
+    }
+  });
+
+  // ---- init ----
+  renderAppliances();
+  renderManualTable();
+  document.getElementById('manualCount').textContent=manualRows.length+' logged reading'+(manualRows.length===1?'':'s');
+  refreshDataset();
+  renderAlerts();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Volt Ledger — Smart Energy Monitoring</title>
+    <meta name="description" content="Smart energy monitoring, forecasting and optimization dashboard." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="navrow wrap">
+        <div class="brand"><span class="dot"></span>Volt Ledger</div>
+        <nav class="links" aria-label="Main navigation">
+          <a href="#monitor">Live</a>
+          <a href="#history">Dataset</a>
+          <a href="#breakdown">Appliances</a>
+          <a href="#forecast">Forecast</a>
+          <a href="#optimize">Optimize</a>
+          <a href="#billing">Billing</a>
+          <a href="#alerts">Alerts</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#evaluation">Evaluation</a>
+          <a href="#about">About</a>
+        </nav>
+        <div class="navbtns">
+          <button class="themebtn" id="themeToggle" aria-label="Toggle dark mode">◐ Theme</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div>
+            <div class="eyebrow">College Prototype — Presidency University</div>
+            <h1>Monitor, log, forecast and trim energy use with your own numbers.</h1>
+            <p class="lead">Volt Ledger includes demo data so it works immediately, but every panel accepts real input: import a CSV, log manual readings or model appliance use. Forecast and billing recalculate whenever the active source changes.</p>
+          </div>
+
+          <div class="live-box">
+            <div class="live-top">
+              <span class="live-label">Instantaneous power</span>
+              <span class="live-status"><span class="pulse" id="livePulse"></span><span id="liveStatusText">Live (simulated)</span></span>
+            </div>
+            <div class="bignum" id="powerNow">0<span>kW</span></div>
+            <div class="substats">
+              <div class="substat">Voltage<br><b id="voltNow">–</b></div>
+              <div class="substat">Current<br><b id="currNow">–</b></div>
+              <div class="substat">Energy today<br><b id="energyNow">–</b></div>
+            </div>
+            <div class="controls">
+              <button id="pauseBtn" type="button">Pause stream</button>
+              <button id="loadShift" type="button">Simulate load shift</button>
+              <select id="speedSel" aria-label="Stream speed">
+                <option value="2500">Normal speed</option>
+                <option value="1000">Fast</option>
+                <option value="5000">Slow</option>
+              </select>
+            </div>
+            <div class="mode-row">
+              <button id="modeSimBtn" class="active" type="button">Simulated stream</button>
+              <button id="modeManualBtn" type="button">Log my own reading</button>
+            </div>
+            <div class="manual-entry" id="manualEntry">
+              <div class="field"><label for="mPower">Power (kW)</label><input type="number" id="mPower" step="0.01" placeholder="2.4" /></div>
+              <div class="field"><label for="mVolt">Voltage (V)</label><input type="number" id="mVolt" step="0.1" placeholder="230" /></div>
+              <button id="mLogBtn" type="button">Log reading</button>
+            </div>
+            <div class="hint" id="manualCount"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="monitor">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <h2>Live monitor</h2>
+              <p>In simulated mode this follows a diurnal load curve plus noise. Switch to manual mode and every reading is plotted in real time and folded into today’s energy total.</p>
+            </div>
+            <div class="toolbar" style="margin:0;">
+              <label for="threshInput">Peak alert threshold&nbsp;</label>
+              <input type="number" id="threshInput" value="3.6" step="0.1" min="1" max="6" style="width:70px;" />kW
+            </div>
+          </div>
+          <div class="chart-card"><canvas id="liveChart" height="90"></canvas></div>
+        </div>
+      </section>
+
+      <section id="history">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <h2>Historical dataset</h2>
+              <p>Choose which source powers the history, forecast and billing panels below.</p>
+            </div>
+            <span class="tag" id="dataCount">720 records</span>
+          </div>
+
+          <div class="source-tabs">
+            <button class="src-tab active" data-src="synthetic" type="button">Synthetic demo (720 hrs)</button>
+            <button class="src-tab" data-src="csv" type="button">Import CSV</button>
+            <button class="src-tab" data-src="manual" type="button">My logged readings</button>
+          </div>
+
+          <div class="source-panel show" id="panel-synthetic">
+            <p style="margin:0;font-size:.87rem;">A reproducible 30-day hourly dataset with weekday and weekend variation. Use this to explore the interface before switching to your own values.</p>
+          </div>
+
+          <div class="source-panel" id="panel-csv">
+            <div class="upload-drop">
+              Upload a CSV with columns <code>date,hour,power_kW</code> (optionally <code>voltage_V,current_A</code>).
+              <div><input type="file" id="csvUpload" accept=".csv,text/csv" /></div>
+            </div>
+            <div class="err" id="csvErr"></div>
+          </div>
+
+          <div class="source-panel" id="panel-manual">
+            <p style="margin:0 0 10px;font-size:.87rem;">Every reading logged from the live monitor lands here too.</p>
+            <div class="manual-entry show" style="margin-bottom:16px;">
+              <div class="field"><label for="hDate">Date</label><input type="date" id="hDate" /></div>
+              <div class="field"><label for="hHour">Hour (0–23)</label><input type="number" id="hHour" min="0" max="23" step="1" placeholder="14" /></div>
+              <div class="field"><label for="hPower">Power (kW)</label><input type="number" id="hPower" step="0.01" placeholder="2.1" /></div>
+              <button id="hAddBtn" type="button">Add row</button>
+            </div>
+            <div class="tablewrap"><table><thead><tr><th>Date</th><th>Hour</th><th class="num">Power (kW)</th><th></th></tr></thead><tbody id="manualTable"></tbody></table></div>
+          </div>
+
+          <div class="toolbar" style="margin-top:18px;">
+            <select id="daySel" aria-label="Choose day"></select>
+            <button class="themebtn" id="exportCsv" type="button">⬇ Export day (CSV)</button>
+            <button class="themebtn" id="exportAll" type="button">⬇ Export full dataset (CSV)</button>
+          </div>
+
+          <div class="grid4" style="margin-bottom:20px;">
+            <div class="stat"><b id="statPeak">–</b><span>Peak (kW)</span></div>
+            <div class="stat"><b id="statAvg">–</b><span>Average (kW)</span></div>
+            <div class="stat"><b id="statTotal">–</b><span>Energy (kWh)</span></div>
+            <div class="stat"><b id="statVsAvg">–</b><span>vs. dataset average</span></div>
+          </div>
+
+          <div class="chart-card"><canvas id="historyChart" height="80"></canvas></div>
+        </div>
+      </section>
+
+      <section id="breakdown">
+        <div class="wrap">
+          <div class="section-head"><div><h2>Appliance load calculator</h2><p>Add the appliances actually running in your space. The breakdown chart, billing estimate and HVAC-share recommendation update immediately.</p></div></div>
+          <div class="applyform">
+            <div class="field"><label for="apName">Appliance</label><input type="text" id="apName" style="width:150px;" placeholder="Ceiling fan" /></div>
+            <div class="field"><label for="apCat">Category</label>
+              <select id="apCat" style="width:120px;">
+                <option value="hvac">HVAC</option>
+                <option value="light">Lighting</option>
+                <option value="plug">Plug load</option>
+                <option value="equip">Equipment</option>
+              </select>
+            </div>
+            <div class="field"><label for="apWatt">Watts (each)</label><input type="number" id="apWatt" step="1" placeholder="75" /></div>
+            <div class="field"><label for="apQty">Quantity</label><input type="number" id="apQty" step="1" min="1" value="1" /></div>
+            <div class="field"><label for="apHrs">Hours/day</label><input type="number" id="apHrs" step="0.5" min="0" max="24" placeholder="8" /></div>
+            <button id="apAddBtn" type="button">Add appliance</button>
+          </div>
+
+          <div class="tablewrap" style="margin-bottom:20px;">
+            <table>
+              <thead>
+                <tr><th>Appliance</th><th>Category</th><th class="num">W (unit)</th><th class="num">Qty</th><th class="num">Hrs/day</th><th class="num">kWh/day</th><th></th></tr>
+              </thead>
+              <tbody id="applianceTable"></tbody>
+            </table>
+          </div>
+
+          <div class="grid4" style="margin-bottom:20px;" id="applianceStats"></div>
+          <div class="chart-card">
+            <canvas id="breakdownChart" height="90"></canvas>
+            <div class="legend-row">
+              <span><i style="background:#0F6E63"></i>HVAC</span>
+              <span><i style="background:#C97A1F"></i>Lighting</span>
+              <span><i style="background:#4C6167"></i>Plug loads</span>
+              <span><i style="background:#8FB8C7"></i>Equipment</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="forecast">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <h2>Short-term forecast</h2>
+              <p id="forecastDesc">Recent observations feed a sliding-window projection standing in for the paper's LSTM stage.</p>
+            </div>
+            <button class="themebtn" id="refreshForecast" type="button">↻ Refresh forecast</button>
+          </div>
+          <div class="chart-card"><canvas id="forecastChart" height="90"></canvas></div>
+        </div>
+      </section>
+
+      <section id="optimize">
+        <div class="wrap">
+          <div class="section-head">
+            <div><h2>Optimization recommendations</h2><p>Advisory suggestions derived from the current load and whichever breakdown is active.</p></div>
+            <span class="tag">Updated live</span>
+          </div>
+          <div class="card" id="recoList"></div>
+        </div>
+      </section>
+
+      <section id="billing">
+        <div class="wrap">
+          <div class="section-head"><div><h2>Billing estimate</h2><p>Projects a monthly bill from the active data source or the appliance model.</p></div></div>
+          <div class="billing-src" id="billingSrc"></div>
+          <div class="billing-row">
+            <div class="field">
+              <label for="rateMode">Tariff structure</label>
+              <select id="rateMode">
+                <option value="slab">Slab (BESCOM-style)</option>
+                <option value="flat">Flat rate</option>
+              </select>
+            </div>
+            <div class="field" id="flatWrap" style="display:none;">
+              <label for="flatRate">Rate (₹/kWh)</label>
+              <input type="number" id="flatRate" value="7.5" step="0.1" />
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="card">
+              <div class="slab-row"><span>Projected monthly energy</span><span id="billEnergy" style="font-family:var(--mono);">–</span></div>
+              <div id="slabBreakdown"></div>
+              <div class="slab-total"><span>Estimated bill</span><span id="billTotal">–</span></div>
+            </div>
+            <div class="card">
+              <p style="margin-bottom:8px;font-size:.88rem;">Karnataka BESCOM-style domestic slabs used for illustration:</p>
+              <table><tbody>
+                <tr><td>0–100 units</td><td class="num">₹4.15 / kWh</td></tr>
+                <tr><td>101–200 units</td><td class="num">₹5.60 / kWh</td></tr>
+                <tr><td>201–300 units</td><td class="num">₹7.10 / kWh</td></tr>
+                <tr><td>Above 300 units</td><td class="num">₹8.20 / kWh</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="alerts">
+        <div class="wrap">
+          <div class="section-head">
+            <div><h2>Alerts log</h2><p>Every time power crosses the threshold set above, an event lands here.</p></div>
+            <button class="themebtn" id="exportAlerts" type="button">⬇ Export log (CSV)</button>
+          </div>
+          <div class="card tablewrap">
+            <table><thead><tr><th>Time</th><th>Severity</th><th>Event</th><th class="num">Power (kW)</th></tr></thead><tbody id="alertTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="architecture">
+        <div class="wrap">
+          <div class="section-head"><div><h2>System architecture</h2><p>Five layers: generation, preprocessing, storage, analytics and dashboard.</p></div></div>
+          <div class="arch-wrap">
+            <svg viewBox="0 0 980 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Architecture diagram">
+              <defs>
+                <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 z" fill="var(--ink-soft)" />
+                </marker>
+              </defs>
+              <g font-family="IBM Plex Sans, sans-serif" font-size="13" fill="var(--ink)"><g id="archNodes"></g></g>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section id="evaluation">
+        <div class="wrap">
+          <div class="banner"><b>Illustrative values.</b> These numbers are placeholders for the paper’s measured MAE/RMSE/R² once the model is trained on real data.</div>
+          <div class="section-head"><div><h2>Model comparison</h2><p>Forecasting baselines against the LSTM candidate.</p></div></div>
+          <div class="card" style="overflow-x:auto;">
+            <table><thead><tr><th>Model</th><th class="num">MAE (kW)</th><th class="num">RMSE (kW)</th><th class="num">R²</th></tr></thead><tbody id="modelTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="about">
+        <div class="wrap">
+          <div class="section-head"><div><h2>About this prototype</h2><p style="max-width:70ch">This site implements the interface described in the smart energy platform concept. The demo dataset is synthetic but every input panel is active and recalculates the working dashboard.</p></div></div>
+          <div class="people">
+            <div class="card"><b>Adithya</b>20231CSE0770</div>
+            <div class="card"><b>Mayur Math</b>20231CSE0730</div>
+            <div class="card"><b>Varun Kumar N</b>20241CSE3010</div>
+          </div>
+          <p style="margin-top:16px;font-size:.9rem;">Project guide: Nayeem Akhtar Sholapur — Department of Computer Science and Engineering, Presidency University, Bengaluru.</p>
+          <h3 style="margin-top:32px;font-size:1.1rem;">References</h3>
+          <ol class="refs">
+            <li>Amasyali &amp; El-Gohary, “A review of data-driven building energy consumption prediction studies,” Renewable and Sustainable Energy Reviews, 2018.</li>
+            <li>Bourdeau et al., “Modeling and forecasting building energy consumption: A review of data-driven techniques,” Sustainable Cities and Society, 2019.</li>
+            <li>Khalil et al., “Machine Learning, Deep Learning and Statistical Analysis for forecasting building energy consumption,” Engineering Applications of AI, 2022.</li>
+            <li>Olu-Ajayi et al., “Data-Driven Tools for Building Energy Consumption Prediction: A Review,” Energies, 2023.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <footer>Volt Ledger — academic prototype dashboard · built for demonstration and extension</footer>
+
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>
